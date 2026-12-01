@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIU Campus Skill-Swap &amp; Peer Tutoring Hub — নিজে শিখি, অন্যকে শেখাই</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --diu-navy: #062447;
+      --diu-navy-light: #0d3b6e;
+      --diu-green: #1e8e4e;
+      --diu-gold: #f5b82e;
+    }
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background-color: #f4f7fb;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+    /* Dynamic Hero Slideshow Transitions */
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: scale(1.04);
+      transition: opacity 1.1s ease-in-out, transform 6.5s ease-out;
+      z-index: 0;
+    }
+    .hero-slide.active {
+      opacity: 1;
+      transform: scale(1);
+      z-index: 1;
+    }
+    .hero-overlay {
+      background: linear-gradient(
+        180deg,
+        rgba(6, 36, 71, 0.42) 0%,
+        rgba(6, 36, 71, 0.52) 48%,
+        rgba(6, 36, 71, 0.94) 88%,
+        #062447 100%
+      );
+    }
+    .diu-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .diu-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -8px rgba(6, 36, 71, 0.12);
+      border-color: #cbd5e1;
+    }
+    .nav-tab {
+      position: relative;
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+    .nav-tab.active {
+      color: #062447;
+      font-weight: 600;
+      background-color: #eff6ff;
+    }
+    .nav-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 12px;
+      right: 12px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: #1e8e4e;
+    }
+    .modal-backdrop {
+      background: rgba(6, 24, 48, 0.62);
+      backdrop-filter: blur(4px);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.28s ease-out;
+    }
+    .ai-prose h4 { font-weight: 700; color: #062447; margin-top: 0.75rem; margin-bottom: 0.35rem; }
+    .ai-prose ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+    .ai-prose li { margin-bottom: 0.25rem; }
+    .ai-prose p { margin-bottom: 0.5rem; line-height: 1.6; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Slim Top Utility Bar (Inspired by daffodilvarsity.edu.bd) -->
+  <div class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 truncate">
+        <span class="font-semibold text-[#062447] flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#1e8e4e] inline-block"></span>
+          <span data-i18n="campus_label">DIU Smart City, Birulia</span>
+        </span>
+        <span class="hidden md:inline text-slate-300">|</span>
+        <span class="hidden md:inline text-[#1e8e4e] font-medium">নিজে শিখি, অন্যকে শেখাই</span>
+        <span class="hidden lg:inline text-slate-300">|</span>
+        <a href="https://daffodilvarsity.edu.bd/" target="_blank" rel="noopener noreferrer" class="hidden lg:inline hover:text-[#062447] underline decoration-slate-300 underline-offset-2">
+          daffodilvarsity.edu.bd ↗
+        </a>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnOpenApiModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition text-[11px] font-medium">
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="apiStatusLabel">Gemini AI Ready</span>
+        </button>
+        <button id="btnLangToggle" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-300 text-[#062447] font-semibold hover:bg-slate-100 transition text-[11px]">
+          বাংলা
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Main White Navbar (DIU Style) -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left shrink-0 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#062447] to-[#1e8e4e] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L3 7v6c0 5 3.8 8.6 9 10 5.2-1.4 9-5 9-10V7l-9-5z" fill="rgba(255,255,255,0.12)"></path>
+            <path d="M8 11l4-2 4 2-4 2-4-2z" fill="#f5b82e" stroke="#f5b82e"></path>
+            <path d="M8 14.5l4 2 4-2"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-[#062447]">DIU</span>
+            <span class="text-base sm:text-lg font-bold tracking-tight text-[#1e8e4e]">Skill-Swap</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-none">নিজে শিখি, অন্যকে শেখাই</p>
+        </div>
+      </button>
+
+      <!-- Desktop 5-Tab Navigation -->
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+        <button data-tab="explore" type="button" class="nav-tab active px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#062447]">
+          <span data-i18n="nav_explore">Explore Hub</span>
+        </button>
+        <button data-tab="swap" type="button" class="nav-tab px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#062447]">
+          <span data-i18n="nav_swap">Skill-Swap</span>
+        </button>
+        <button data-tab="tutors" type="button" class="nav-tab px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#062447]">
+          <span data-i18n="nav_tutors">Peer Tutors</span>
+        </button>
+        <button data-tab="ai" type="button" class="nav-tab px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#062447] flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span data-i18n="nav_ai">AI Study Hub</span>
+        </button>
+        <button data-tab="profile" type="button" class="nav-tab px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#062447]">
+          <span data-i18n="nav_profile">My Hub</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnCreditsBadge" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold hover:bg-amber-100 transition" title="Time-Bank Credits">
+          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+          <span id="navCreditCount">6</span>
+          <span class="hidden sm:inline" data-i18n="credits_word">Credits</span>
+        </button>
+        <button id="btnPostSkill" type="button" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg bg-[#062447] hover:bg-[#0d3b6e] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="post_skill">Post Skill</span>
+        </button>
+        <button id="btnMobileMenu" type="button" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100" aria-label="Menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobileNav" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <button data-tab="explore" type="button" class="mobile-tab px-3 py-2 rounded-lg text-sm font-medium text-left bg-blue-50 text-[#062447]">Explore Hub</button>
+        <button data-tab="swap" type="button" class="mobile-tab px-3 py-2 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-50">Skill-Swap</button>
+        <button data-tab="tutors" type="button" class="mobile-tab px-3 py-2 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-50">Peer Tutors</button>
+        <button data-tab="ai" type="button" class="mobile-tab px-3 py-2 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-50">AI Study Hub</button>
+        <button data-tab="profile" type="button" class="mobile-tab px-3 py-2 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-50">My Hub</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Views -->
+  <main class="flex-1">
+
+    <!-- ==================== VIEW 1: EXPLORE HUB ==================== -->
+    <section id="view-explore" class="view-section animate-view">
+      <!-- Dynamic Campus Hero Slider (Inspired by DIU Homepage) -->
+      <div class="relative h-[450px] sm:h-[500px] overflow-hidden bg-[#062447]">
+        <!-- Slides Container -->
+        <div id="heroSlidesContainer" class="absolute inset-0">
+          <!-- Injected by JS using user's actual campus photos + generated study scenes -->
+        </div>
+
+        <!-- Smooth DIU Navy Gradient Overlay -->
+        <div class="hero-overlay absolute inset-0 z-10 pointer-events-none"></div>
+
+        <!-- Top-Right Dynamic Slideshow Controls -->
+        <div class="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-white text-xs">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#f5b82e]"></i>
+            <span id="heroSlideCaption">DIU Smart City Aerial View</span>
+          </div>
+          <div class="flex items-center gap-1 bg-black/40 backdrop-blur-md border border-white/15 rounded-full p-1">
+            <button id="heroPrevBtn" type="button" class="p-1.5 rounded-full text-white/90 hover:bg-white/20 transition" aria-label="Previous campus photo">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button id="heroPlayPauseBtn" type="button" class="p-1.5 rounded-full text-white/90 hover:bg-white/20 transition" aria-label="Pause or play slideshow">
+              <i id="heroPlayPauseIcon" data-lucide="pause" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="heroNextBtn" type="button" class="p-1.5 rounded-full text-white/90 hover:bg-white/20 transition" aria-label="Next campus photo">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hero Editorial Content -->
+        <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 h-full flex flex-col justify-end pb-8 sm:pb-10">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-medium mb-3">
+              <span class="w-2 h-2 rounded-full bg-[#f5b82e]"></span>
+              <span data-i18n="hero_badge">নিজে শিখি, অন্যকে শেখাই • DIU Peer Learning Hub</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight" data-i18n="hero_title">
+              Beyond Classrooms,<br/>We Teach &amp; Grow Together.
+            </h1>
+            <p class="mt-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed" data-i18n="hero_subtitle">
+              Exchange skills with classmates, book verified DIU peer tutors with zero-cost Time-Bank credits, and build AI-guided study roadmaps across all 6 faculties.
+            </p>
+
+            <!-- Hero Quick Search + Action Bar -->
+            <div class="mt-5 flex flex-col sm:flex-row gap-2.5 max-w-xl">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="heroSearchInput" type="text" placeholder="Search skills, courses (C++, EDC, IELTS, UI/UX)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white text-slate-800 text-sm shadow-lg focus:outline-none focus:ring-2 focus:ring-[#f5b82e]" />
+              </div>
+              <button id="heroAiBtn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#f5b82e] hover:bg-amber-400 text-[#062447] font-bold text-sm shadow-lg transition shrink-0">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span data-i18n="hero_ai_cta">Ask AI Tutor</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Slide Indicator Dots -->
+          <div id="heroDots" class="flex items-center gap-2 mt-5"></div>
+        </div>
+      </div>
+
+      <!-- Seamless DIU Deep Navy Vision & Live Stats Band (Matches DIU Website) -->
+      <div class="bg-[#062447] text-white border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div class="max-w-xl">
+            <p class="text-base sm:text-lg font-medium text-slate-100 leading-snug">
+              <span data-i18n="navy_lead">Empowering Daffodil International University students through peer collaboration —</span>
+              <span class="text-[#f5b82e] font-bold"> নিজে শিখি, অন্যকে শেখাই</span>
+            </p>
+            <p class="text-xs text-slate-300 mt-1.5">
+              38 Programs • 6 Faculties • Ranked Jointly #1 in Bangladesh (THE World University Rankings 2026)
+            </p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full lg:w-auto">
+            <div class="px-4 py-3 rounded-xl bg-white/10 border border-white/10 text-center">
+              <div id="statPeers" class="text-xl font-extrabold text-[#f5b82e]">8</div>
+              <div class="text-[11px] text-slate-200 mt-0.5" data-i18n="stat_peers">Active Peers</div>
+            </div>
+            <div class="px-4 py-3 rounded-xl bg-white/10 border border-white/10 text-center">
+              <div id="statSkills" class="text-xl font-extrabold text-emerald-400">24</div>
+              <div class="text-[11px] text-slate-200 mt-0.5" data-i18n="stat_skills">Skills Shared</div>
+            </div>
+            <div class="px-4 py-3 rounded-xl bg-white/10 border border-white/10 text-center">
+              <div class="text-xl font-extrabold text-white">1:1</div>
+              <div class="text-[11px] text-slate-200 mt-0.5" data-i18n="stat_bank">Time-Bank Free</div>
+            </div>
+            <div class="px-4 py-3 rounded-xl bg-white/10 border border-white/10 text-center">
+              <div id="statSessions" class="text-xl font-extrabold text-sky-300">0</div>
+              <div class="text-[11px] text-slate-200 mt-0.5" data-i18n="stat_booked">My Sessions</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Explore Directory Section -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <!-- Clean Filter Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-mode="all" type="button" class="mode-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#062447] text-white transition">All Listings</button>
+            <button data-mode="swap" type="button" class="mode-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Skill-Swap Only</button>
+            <button data-mode="tutor" type="button" class="mode-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Peer Tutors</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="exploreFacultyFilter" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#062447]">
+              <option value="all">All 6 DIU Faculties</option>
+              <option value="FSIT">FSIT (CSE / SWE / CIS)</option>
+              <option value="FE">Faculty of Engineering (EEE / TE)</option>
+              <option value="FBE">Business &amp; Entrepreneurship (BBA)</option>
+              <option value="FHSS">Humanities &amp; Social Science</option>
+              <option value="FAHS">Allied Health Sciences</option>
+            </select>
+            <select id="exploreSpotFilter" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#062447]">
+              <option value="all">All Campus Spots</option>
+              <option value="Knowledge Tower">Knowledge Tower</option>
+              <option value="DIU Innovation Lab">DIU Innovation Lab</option>
+              <option value="Central Library">Central Library</option>
+              <option value="Green Field Lawn">Green Field Lawn</option>
+              <option value="Yunus Khan Scholar Garden-2">Yunus Khan Scholar Garden-2</option>
+              <option value="Online (Google Meet)">Online (Google Meet)</option>
+            </select>
+            <button id="btnResetExploreFilters" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-[#062447] hover:bg-slate-100 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Header -->
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg sm:text-xl font-bold text-[#062447]" data-i18n="featured_heading">Campus Peer Directory</h2>
+          <span id="exploreCountLabel" class="text-xs font-medium text-slate-500">Showing 8 peers</span>
+        </div>
+
+        <!-- Peer Cards Grid -->
+        <div id="exploreGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SKILL-SWAP MATCH ==================== -->
+    <section id="view-swap" class="view-section hidden animate-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <!-- Top Banner -->
+        <div class="bg-[#062447] text-white rounded-2xl p-6 mb-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-2">Zero-Cost Skill Barter</span>
+            <h2 class="text-2xl font-extrabold" data-i18n="swap_title">Smart Skill-Swap Matchmaker</h2>
+            <p class="text-sm text-slate-300 mt-1">Teach what you know, learn what you need. Match scores update live from your profile skills.</p>
+          </div>
+          <div class="bg-white/10 border border-white/15 rounded-xl p-4 w-full lg:w-auto lg:min-w-[340px]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-[#f5b82e]">Your Swap Profile</span>
+              <button id="btnGoEditSkills" type="button" class="text-xs text-sky-300 hover:underline">Edit Skills →</button>
+            </div>
+            <div class="text-xs text-slate-200 mb-1"><strong class="text-emerald-300">Can Teach:</strong> <span id="swapMyTeachSummary">C++, Arduino Robotics</span></div>
+            <div class="text-xs text-slate-200"><strong class="text-sky-300">Want to Learn:</strong> <span id="swapMyLearnSummary">UI/UX Figma, IELTS Speaking</span></div>
+          </div>
+        </div>
+
+        <!-- Swap Filter Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2">
+            <button data-swap-sort="match" type="button" class="swap-sort-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#062447] text-white">Best Match First</button>
+            <button data-swap-sort="rating" type="button" class="swap-sort-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Top Rated</button>
+          </div>
+          <button id="btnAskAiMatch" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#062447] text-xs font-bold transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+            Get AI Match Recommendation
+          </button>
+        </div>
+
+        <div id="swapGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PEER TUTORS & BOOKING ==================== -->
+    <section id="view-tutors" class="view-section hidden animate-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#1e8e4e]">DIU Peer Tutoring Network</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-[#062447] mt-0.5" data-i18n="tutors_title">Verified Campus Peer Tutors</h2>
+            <p class="text-sm text-slate-600 mt-1">Book 1-on-1 study sessions at Knowledge Tower, Central Library, Innovation Lab, or Online using Time-Bank Credits.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="tutorSearchInput" type="text" placeholder="Filter by course or subject..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#062447] w-full sm:w-64" />
+          </div>
+        </div>
+
+        <div id="tutorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: AI STUDY HUB (GEMINI API) ==================== -->
+    <section id="view-ai" class="view-section hidden animate-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div class="bg-gradient-to-r from-[#062447] to-[#0e3a6d] text-white rounded-2xl p-6 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/20 text-[#f5b82e] text-xs font-semibold mb-2">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Gemini AI Powered Campus Assistant
+            </div>
+            <h2 class="text-2xl font-extrabold" data-i18n="ai_title">AI Study &amp; Skill-Swap Assistant</h2>
+            <p class="text-sm text-slate-200 mt-1">Powered by your configured API key. Match with peers, build DIU course roadmaps, or solve doubts in Bangla &amp; English.</p>
+          </div>
+          <button id="btnAiConfigShortcut" type="button" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold flex items-center gap-2 shrink-0 transition">
+            <i data-lucide="key-round" class="w-4 h-4 text-[#f5b82e]"></i>
+            Manage API Key
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left Tool Selector -->
+          <div class="lg:col-span-4 space-y-3">
+            <button data-ai-mode="matchmaker" type="button" class="ai-mode-btn w-full text-left p-4 rounded-2xl border-2 border-[#062447] bg-white shadow-sm transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#062447] flex items-center justify-center shrink-0">
+                  <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-[#062447]">AI Skill-Swap Matchmaker</div>
+                  <div class="text-xs text-slate-500">Find your ideal DIU peer &amp; draft a swap pitch</div>
+                </div>
+              </div>
+            </button>
+
+            <button data-ai-mode="roadmap" type="button" class="ai-mode-btn w-full text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#1e8e4e] flex items-center justify-center shrink-0">
+                  <i data-lucide="map" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-[#062447]">AI Peer Study Roadmap</div>
+                  <div class="text-xs text-slate-500">Week-by-week plan for any course or skill</div>
+                </div>
+              </div>
+            </button>
+
+            <button data-ai-mode="doubt" type="button" class="ai-mode-btn w-full text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-[#062447]">AI Doubt Solver &amp; Mini-Quiz</div>
+                  <div class="text-xs text-slate-500">Instant explanation + 3 practice questions</div>
+                </div>
+              </div>
+            </button>
+
+            <!-- Quick Example Prompts -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5">Quick DIU Topics</div>
+              <div class="flex flex-wrap gap-2">
+                <button data-quick-topic="C++ Data Structures &amp; Algorithms" type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#062447] text-xs font-medium text-slate-700 transition">C++ &amp; DSA</button>
+                <button data-quick-topic="EDC Transistor Biasing &amp; JFET" type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#062447] text-xs font-medium text-slate-700 transition">EDC Electronics</button>
+                <button data-quick-topic="IELTS Speaking &amp; Academic Writing" type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#062447] text-xs font-medium text-slate-700 transition">IELTS Prep</button>
+                <button data-quick-topic="UI/UX Design with Figma" type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#062447] text-xs font-medium text-slate-700 transition">UI/UX Figma</button>
+                <button data-quick-topic="Arduino Robotics &amp; IoT Sensors" type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#062447] text-xs font-medium text-slate-700 transition">Robotics &amp; IoT</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Interactive AI Console -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <h3 id="aiPanelTitle" class="text-lg font-bold text-[#062447]">AI Skill-Swap Matchmaker</h3>
+                <p id="aiPanelDesc" class="text-xs text-slate-500">Tell Gemini what you can teach and what you want to learn on campus.</p>
+              </div>
+              <select id="aiOutputLang" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50">
+                <option value="bilingual">Bangla + English</option>
+                <option value="en">English Only</option>
+                <option value="bn">বাংলা (Bangla)</option>
+              </select>
+            </div>
+
+            <form id="aiForm" class="mt-4 space-y-3">
+              <div>
+                <label id="aiInputLabel" for="aiPromptInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Your Skills / Topic or Question</label>
+                <textarea id="aiPromptInput" rows="3" placeholder="Example: I can teach C++ and Arduino Robotics, and I want to learn UI/UX Figma or IELTS Speaking..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#062447]"></textarea>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs text-slate-500">Model: <strong id="aiActiveModelLabel" class="text-[#062447]">gemini-2.0-flash</strong></span>
+                <button id="aiSubmitBtn" type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#062447] hover:bg-[#0d3b6e] text-white text-sm font-semibold shadow-sm transition">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span id="aiSubmitBtnText">Generate with Gemini AI</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- AI Result Area -->
+            <div id="aiResponseBox" class="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5 min-h-[210px] flex-1">
+              <div id="aiResponseHeader" class="flex items-center justify-between gap-2 mb-3">
+                <span id="aiEngineBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 text-[#062447] text-[11px] font-semibold">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i> Ready to assist
+                </span>
+                <button id="btnCopyAi" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-600 hover:text-[#062447]">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                </button>
+              </div>
+              <div id="aiResponseContent" class="ai-prose text-sm text-slate-700">
+                <p class="text-slate-500">Pick a quick DIU topic on the left or write your own query above, then click <strong>Generate with Gemini AI</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: MY HUB & TIME-BANK ==================== -->
+    <section id="view-profile" class="view-section hidden animate-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <!-- Wallet & Summary Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-[#062447] text-white rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-300">Time-Bank Balance</span>
+              <i data-lucide="coins" class="w-5 h-5 text-[#f5b82e]"></i>
+            </div>
+            <div class="text-3xl font-extrabold text-[#f5b82e] mt-2"><span id="profileCreditVal">6</span> Credits</div>
+            <button id="btnEarnCredit" type="button" class="mt-3 w-full py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">
+              + Log 1 Hr Taught (+1 Credit)
+            </button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <span class="text-xs font-medium text-slate-500">Upcoming Sessions</span>
+            <div id="profileSessionCount" class="text-3xl font-extrabold text-[#062447] mt-2">0</div>
+            <p class="text-xs text-slate-500 mt-2">Book any peer tutor to schedule</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <span class="text-xs font-medium text-slate-500">Swap Proposals</span>
+            <div id="profileSwapCount" class="text-3xl font-extrabold text-[#1e8e4e] mt-2">0</div>
+            <p class="text-xs text-slate-500 mt-2">Zero-cost peer skill barters</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <span class="text-xs font-medium text-slate-500">Campus Impact Rank</span>
+            <div id="profileRankBadge" class="text-xl font-extrabold text-[#062447] mt-2">Rising Peer Mentor</div>
+            <p class="text-xs text-emerald-600 font-medium mt-2">নিজে শিখি, অন্যকে শেখাই</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: My Skills + Campus Analytics Chart -->
+          <div class="lg:col-span-5 space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <h3 class="font-bold text-[#062447] text-base mb-3">My Skill-Swap Profile</h3>
+              <!-- Can Teach -->
+              <div class="mb-4">
+                <label class="block text-xs font-semibold text-emerald-700 mb-1.5">Skills I Can Teach</label>
+                <div id="myTeachTags" class="flex flex-wrap gap-1.5 mb-2"></div>
+                <div class="flex gap-2">
+                  <input id="addTeachInput" type="text" placeholder="Add skill (e.g. Python)..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#1e8e4e]" />
+                  <button id="btnAddTeach" type="button" class="px-3 py-1.5 rounded-lg bg-[#1e8e4e] hover:bg-emerald-700 text-white text-xs font-semibold">Add</button>
+                </div>
+              </div>
+              <!-- Want to Learn -->
+              <div>
+                <label class="block text-xs font-semibold text-[#062447] mb-1.5">Skills I Want to Learn</label>
+                <div id="myLearnTags" class="flex flex-wrap gap-1.5 mb-2"></div>
+                <div class="flex gap-2">
+                  <input id="addLearnInput" type="text" placeholder="Add skill (e.g. Graphic Design)..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#062447]" />
+                  <button id="btnAddLearn" type="button" class="px-3 py-1.5 rounded-lg bg-[#062447] hover:bg-[#0d3b6e] text-white text-xs font-semibold">Add</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chart.js Analytics in Fixed Height Container -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <h3 class="font-bold text-[#062447] text-base mb-1">Active Peers by DIU Faculty</h3>
+              <p class="text-xs text-slate-500 mb-3">Live distribution across campus skill listings</p>
+              <div class="relative h-64">
+                <canvas id="facultyChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: My Sessions & Swap Requests -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-[#062447] text-base">My Booked Tutoring Sessions</h3>
+                <button id="btnFindMoreTutors" type="button" class="text-xs font-semibold text-[#1e8e4e] hover:underline">+ Book New</button>
+              </div>
+              <div id="mySessionsList" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-[#062447] text-base">My Skill-Swap Proposals</h3>
+                <button id="btnFindMoreSwaps" type="button" class="text-xs font-semibold text-[#062447] hover:underline">+ Browse Swaps</button>
+              </div>
+              <div id="mySwapsList" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Clean DIU-Themed Footer -->
+  <footer class="bg-[#062447] text-slate-300 mt-12 border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs">
+      <div>
+        <div class="text-white font-bold text-sm flex items-center gap-2">
+          <span>DIU Campus Skill-Swap &amp; Peer Tutoring Hub</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 text-[#f5b82e] text-[11px]">নিজে শিখি, অন্যকে শেখাই</span>
+        </div>
+        <p class="mt-1 text-slate-400">Inspired by Daffodil International University, Daffodil Smart City, Birulia, Savar, Dhaka.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <a href="https://daffodilvarsity.edu.bd/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">DIU Official Website ↗</a>
+        <button id="footerAiBtn" type="button" class="hover:text-white transition">AI Study Hub</button>
+        <button id="footerPostBtn" type="button" class="hover:text-white transition">Post a Skill</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Post New Skill Modal -->
+  <div id="modalPostSkill" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-[#062447]">Post a Campus Skill Offer</h3>
+        <button data-close-modal="modalPostSkill" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="formPostSkill" class="mt-4 space-y-3.5 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Your Name</label>
+            <input id="postName" required type="text" placeholder="e.g. Abdullah Bin Amir" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#062447] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Department &amp; Batch</label>
+            <input id="postDept" required type="text" placeholder="e.g. CSE • 64th Batch" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#062447] focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">DIU Faculty</label>
+            <select id="postFaculty" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="FSIT">FSIT (CSE / SWE / CIS)</option>
+              <option value="FE">Faculty of Engineering</option>
+              <option value="FBE">Business &amp; Entrepreneurship</option>
+              <option value="FHSS">Humanities &amp; Social Science</option>
+              <option value="FAHS">Allied Health Sciences</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Listing Type</label>
+            <select id="postType" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="both">Both Skill-Swap &amp; Peer Tutoring</option>
+              <option value="swap">Skill-Swap Only</option>
+              <option value="tutor">Peer Tutoring Only</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-emerald-700 mb-1">Skills You Can Teach (comma-separated)</label>
+          <input id="postTeach" required type="text" placeholder="e.g. C++ Programming, Arduino Robotics, Video Editing" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#1e8e4e] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#062447] mb-1">Skills You Want to Learn (comma-separated)</label>
+          <input id="postLearn" required type="text" placeholder="e.g. UI/UX Figma, IELTS Speaking" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#062447] focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred Campus Spot</label>
+            <select id="postSpot" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Knowledge Tower">Knowledge Tower</option>
+              <option value="DIU Innovation Lab">DIU Innovation Lab</option>
+              <option value="Central Library">Central Library</option>
+              <option value="Green Field Lawn">Green Field Lawn</option>
+              <option value="Yunus Khan Scholar Garden-2">Yunus Khan Scholar Garden-2</option>
+              <option value="Online (Google Meet)">Online (Google Meet)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tutoring Rate (Credits/Hr)</label>
+            <select id="postCredits" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="1">1 Credit / hr (Standard)</option>
+              <option value="0">0 Credits (Free Volunteer)</option>
+              <option value="2">2 Credits / hr (Advanced)</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button data-close-modal="modalPostSkill" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#062447] hover:bg-[#0d3b6e] text-white font-semibold">Publish &amp; Earn +2 Credits</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Book Tutoring Session Modal -->
+  <div id="modalBookSession" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-[#062447]">Book Peer Tutoring Session</h3>
+        <button data-close-modal="modalBookSession" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="bookTutorSummary" class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+      <form id="formBookSession" class="mt-4 space-y-3.5 text-sm">
+        <input id="bookPeerId" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Topic / Course to Study</label>
+          <input id="bookTopic" required type="text" placeholder="e.g. Linked Lists in C++ / Midterm Prep" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#062447] focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="bookDate" required type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Time Slot</label>
+            <select id="bookSlot" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
+              <option value="12:00 PM - 01:00 PM">12:00 PM - 01:00 PM</option>
+              <option value="02:30 PM - 03:30 PM">02:30 PM - 03:30 PM</option>
+              <option value="04:30 PM - 05:30 PM">04:30 PM - 05:30 PM</option>
+              <option value="08:00 PM - 09:00 PM (Online)">08:00 PM - 09:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Campus Meeting Spot</label>
+          <select id="bookSpot" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+            <option value="Knowledge Tower">Knowledge Tower</option>
+            <option value="Central Library">Central Library</option>
+            <option value="DIU Innovation Lab">DIU Innovation Lab</option>
+            <option value="Green Field Lawn">Green Field Lawn</option>
+            <option value="Yunus Khan Scholar Garden-2">Yunus Khan Scholar Garden-2</option>
+            <option value="Online (Google Meet)">Online (Google Meet)</option>
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button data-close-modal="modalBookSession" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#1e8e4e] hover:bg-emerald-700 text-white font-semibold">Confirm Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Propose Skill-Swap Modal -->
+  <div id="modalProposeSwap" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-[#062447]">Propose a Skill-Swap</h3>
+        <button data-close-modal="modalProposeSwap" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="swapTargetSummary" class="mt-3 p-3 rounded-xl bg-blue-50 border border-blue-100 text-xs"></div>
+      <form id="formProposeSwap" class="mt-4 space-y-3.5 text-sm">
+        <input id="swapPeerId" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-emerald-700 mb-1">Skill I Offer to Teach</label>
+          <input id="swapOfferInput" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#062447] mb-1">Skill I Want to Learn from Them</label>
+          <select id="swapWantSelect" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Short Note</label>
+          <textarea id="swapMessageInput" rows="2" placeholder="Hi! Let's swap 1 hour this week at Central Library or Knowledge Tower..." class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button data-close-modal="modalProposeSwap" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#062447] hover:bg-[#0d3b6e] text-white font-semibold">Send Swap Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Gemini API Key Settings Modal -->
+  <div id="modalApiSettings" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-[#062447] flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-[#1e8e4e]"></i>
+          Gemini API Configuration
+        </h3>
+        <button data-close-modal="modalApiSettings" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="formApiSettings" class="mt-4 space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key (Saved locally in your browser)</label>
+          <div class="flex gap-2">
+            <input id="apiKeyInput" type="password" placeholder="Paste your Gemini API key here..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs" />
+            <button id="btnToggleKeyVis" type="button" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50">Show</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">If the live endpoint returns an auth or network error in browser preview, the hub seamlessly activates its Smart Campus Fallback engine.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Gemini Model</label>
+          <select id="apiModelSelect" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs">
+            <option value="gemini-2.0-flash">gemini-2.0-flash (Fast &amp; Bilingual)</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+          </select>
+        </div>
+        <div id="apiTestResult" class="hidden p-2.5 rounded-lg text-xs"></div>
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button id="btnTestApi" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#062447] text-xs font-semibold">Test API</button>
+          <div class="flex gap-2">
+            <button data-close-modal="modalApiSettings" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Close</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#062447] hover:bg-[#0d3b6e] text-white font-semibold">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== HERO DYNAMIC CAMPUS SLIDES ====================
+      const HERO_SLIDES = [
+        {
+          src: "assets/images/campus-aerial.jpg",
+          captionEn: "DIU Smart City Aerial View — Birulia, Savar",
+          captionBn: "ডিআইইউ স্মার্ট সিটি ক্যাম্পাস — বিরুলিয়া, সাভার"
+        },
+        {
+          src: "assets/images/campus-lawn-study.jpg",
+          captionEn: "Green Field Lawn — Peer Study Circle",
+          captionBn: "সবুজ মাঠে পিয়ার স্টাডি সার্কেল — নিজে শিখি, অন্যকে শেখাই"
+        },
+        {
+          src: "assets/images/knowledge-tower.jpg",
+          captionEn: "Knowledge Tower & Academic Building",
+          captionBn: "নলেজ টাওয়ার ও একাডেমিক ভবন"
+        },
+        {
+          src: "assets/images/innovation-lab.jpg",
+          captionEn: "DIU Innovation & Coding Lab — Peer Tutoring",
+          captionBn: "ডিআইইউ ইনোভেশন ও কোডিং ল্যাব — পিয়ার টিউটরিং"
+        },
+        {
+          src: "assets/images/scholar-garden.jpg",
+          captionEn: "Yunus Khan Scholar Garden-2 — Campus Study Spot",
+          captionBn: "ইউনুস খান স্কলার গার্ডেন-২ — ক্যাম্পাস স্টাডি স্পট"
+        }
+      ];
+
+      // ==================== I18N DICTIONARY ====================
+      const I18N = {
+        en: {
+          campus_label: "DIU Smart City, Birulia",
+          nav_explore: "Explore Hub",
+          nav_swap: "Skill-Swap",
+          nav_tutors: "Peer Tutors",
+          nav_ai: "AI Study Hub",
+          nav_profile: "My Hub",
+          credits_word: "Credits",
+          post_skill: "Post Skill",
+          hero_badge: "নিজে শিখি, অন্যকে শেখাই • DIU Peer Learning Hub",
+          hero_title: "Beyond Classrooms,<br/>We Teach &amp; Grow Together.",
+          hero_subtitle: "Exchange skills with classmates, book verified DIU peer tutors with zero-cost Time-Bank credits, and build AI-guided study roadmaps across all 6 faculties.",
+          hero_ai_cta: "Ask AI Tutor",
+          navy_lead: "Empowering Daffodil International University students through peer collaboration —",
+          stat_peers: "Active Peers",
+          stat_skills: "Skills Shared",
+          stat_bank: "Time-Bank Free",
+          stat_booked: "My Sessions",
+          featured_heading: "Campus Peer Directory",
+          swap_title: "Smart Skill-Swap Matchmaker",
+          tutors_title: "Verified Campus Peer Tutors",
+          ai_title: "AI Study & Skill-Swap Assistant"
+        },
+        bn: {
+          campus_label: "ডিআইইউ স্মার্ট সিটি, বিরুলিয়া",
+          nav_explore: "হোম ও এক্সপ্লোর",
+          nav_swap: "স্কিল-সোয়াপ",
+          nav_tutors: "পিয়ার টিউটর",
+          nav_ai: "এআই স্টাডি হাব",
+          nav_profile: "আমার প্রোফাইল",
+          credits_word: "ক্রেডিট",
+          post_skill: "স্কিল যুক্ত করুন",
+          hero_badge: "নিজে শিখি, অন্যকে শেখাই • ডিআইইউ পিয়ার লার্নিং হাব",
+          hero_title: "ক্লাসরুমের বাইরে,<br/>নিজে শিখি ও অন্যকে শেখাই।",
+          hero_subtitle: "ডিআইইউ-এর ৬টি ফ্যাকাল্টির সহপাঠীদের সাথে স্কিল বিনিময় করুন, বিনামূল্যে টাইম-ব্যাংক ক্রেডিটে পিয়ার টিউটর বুক করুন এবং Gemini AI-এর সাথে স্টাডি প্ল্যান তৈরি করুন।",
+          hero_ai_cta: "এআই টিউটরকে জিজ্ঞাসা করুন",
+          navy_lead: "ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটির শিক্ষার্থীদের যৌথ শেখার প্ল্যাটফর্ম —",
+          stat_peers: "সক্রিয় শিক্ষার্থী",
+          stat_skills: "শেয়ার করা স্কিল",
+          stat_bank: "বিনামূল্যে টাইম-ব্যাংক",
+          stat_booked: "আমার সেশন",
+          featured_heading: "ক্যাম্পাস পিয়ার ডিরেক্টরি",
+          swap_title: "স্মার্ট স্কিল-সোয়াপ ম্যাচমেকার",
+          tutors_title: "ভেরিফায়েড ক্যাম্পাস পিয়ার টিউটর",
+          ai_title: "এআই স্টাডি ও স্কিল-সোয়াপ অ্যাসিস্ট্যান্ট"
+        }
+      };
+
+      // ==================== INITIAL CAMPUS PEER DIRECTORY ====================
+      const INITIAL_PEERS = [
+        {
+          id: "p1",
+          name: "Tanvir Ahmed",
+          dept: "CSE • 61st Batch",
+          faculty: "FSIT",
+          type: "both",
+          teach: ["C++ & DSA", "Competitive Programming", "Python"],
+          learn: ["UI/UX Figma", "IELTS Speaking"],
+          spot: "DIU Innovation Lab",
+          credits: 1,
+          rating: 4.9,
+          sessionsDone: 18,
+          bio: "ICPC regionalist helping juniors master C++ STL, recursion, and data structures.",
+          verified: true
+        },
+        {
+          id: "p2",
+          name: "Nusrat Jahan",
+          dept: "SWE • 39th Batch",
+          faculty: "FSIT",
+          type: "both",
+          teach: ["UI/UX Figma", "React & Tailwind", "Canva Branding"],
+          learn: ["Arduino Robotics", "C++ & DSA"],
+          spot: "Knowledge Tower",
+          credits: 1,
+          rating: 4.8,
+          sessionsDone: 14,
+          bio: "Product design enthusiast running weekly Figma & clean front-end prototyping sessions.",
+          verified: true
+        },
+        {
+          id: "p3",
+          name: "Mahmudul Hasan",
+          dept: "EEE • 58th Batch",
+          faculty: "FE",
+          type: "tutor",
+          teach: ["EDC Transistor Biasing", "Circuit Simulation", "MATLAB"],
+          learn: ["Python", "Video Editing"],
+          spot: "Central Library",
+          credits: 1,
+          rating: 4.9,
+          sessionsDone: 22,
+          bio: "Hands-on lab mentor for Electronics (BJT/JFET biasing), oscilloscope readings, and circuits.",
+          verified: true
+        },
+        {
+          id: "p4",
+          name: "Farhana Rahman",
+          dept: "English • 54th Batch",
+          faculty: "FHSS",
+          type: "both",
+          teach: ["IELTS Speaking", "Academic Writing", "Presentation Skills"],
+          learn: ["Excel Analytics", "Canva Branding"],
+          spot: "Green Field Lawn",
+          credits: 1,
+          rating: 5.0,
+          sessionsDone: 26,
+          bio: "IELTS Band 8.0 achiever hosting friendly speaking mock tests and essay feedback circles.",
+          verified: true
+        },
+        {
+          id: "p5",
+          name: "Sajidul Islam",
+          dept: "BBA • 60th Batch",
+          faculty: "FBE",
+          type: "swap",
+          teach: ["Excel Financial Modeling", "Pitch Deck Design", "Digital Marketing"],
+          learn: ["Python", "UI/UX Figma"],
+          spot: "Yunus Khan Scholar Garden-2",
+          credits: 0,
+          rating: 4.7,
+          sessionsDone: 9,
+          bio: "Business case competition finalist sharing Excel dashboards and startup storytelling.",
+          verified: true
+        },
+        {
+          id: "p6",
+          name: "Rafiqul Alam",
+          dept: "CSE • 63rd Batch",
+          faculty: "FSIT",
+          type: "both",
+          teach: ["Arduino Robotics", "IoT Sensors", "Video Editing"],
+          learn: ["IELTS Speaking", "React & Tailwind"],
+          spot: "DIU Innovation Lab",
+          credits: 1,
+          rating: 4.9,
+          sessionsDone: 15,
+          bio: "DIU Robotics Club builder helping peers with ESP32, smart speakers, and hardware demos.",
+          verified: true
+        },
+        {
+          id: "p7",
+          name: "Tasnim Tabassum",
+          dept: "Pharmacy • 56th Batch",
+          faculty: "FAHS",
+          type: "tutor",
+          teach: ["Organic Chemistry", "Research Paper Formatting", "Biostatistics"],
+          learn: ["Excel Financial Modeling", "Presentation Skills"],
+          spot: "Central Library",
+          credits: 1,
+          rating: 4.8,
+          sessionsDone: 11,
+          bio: "Undergraduate researcher guiding lab report structure, citations, and chemistry exam prep.",
+          verified: true
+        },
+        {
+          id: "p8",
+          name: "Mehedi Hasan",
+          dept: "CIS • 42nd Batch",
+          faculty: "FSIT",
+          type: "both",
+          teach: ["SQL & Databases", "Git & GitHub", "Linux Basics"],
+          learn: ["EDC Transistor Biasing", "Digital Marketing"],
+          spot: "Online (Google Meet)",
+          credits: 0,
+          rating: 4.7,
+          sessionsDone: 12,
+          bio: "Volunteer peer tutor offering free evening Google Meet sessions on Git workflows and SQL.",
+          verified: true
+        }
+      ];
+
+      // ==================== APPLICATION STATE ====================
+      const state = {
+        lang: "en",
+        activeTab: "explore",
+        slideIdx: 0,
+        slidePlaying: true,
+        slideTimer: null,
+        credits: 6,
+        myTeach: ["C++ & DSA", "Arduino Robotics"],
+        myLearn: ["UI/UX Figma", "IELTS Speaking"],
+        peers: INITIAL_PEERS.slice(),
+        bookings: [],
+        swaps: [],
+        filters: {
+          search: "",
+          mode: "all",
+          faculty: "all",
+          spot: "all",
+          swapSort: "match",
+          tutorSearch: ""
+        },
+        ai: {
+          apiKey: "",
+          model: "gemini-2.0-flash",
+          mode: "matchmaker",
+          lastRawText: ""
+        },
+        chartInstance: null
+      };
+
+      // Load saved state safely if available
+      try {
+        const savedKey = localStorage.getItem("diu_skillswap_apikey");
+        if (savedKey) state.ai.apiKey = savedKey;
+      } catch (e) {}
+
+      // ==================== HELPERS ====================
+      function updateApiStatusBadge() {
+        const hasKey = Boolean((state.ai.apiKey || "").trim());
+        const dot = document.getElementById("apiStatusDot");
+        const label = document.getElementById("apiStatusLabel");
+        if (!dot || !label) return;
+        if (hasKey) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          label.textContent = "Gemini AI Ready";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-amber-500";
+          label.textContent = "Set API Key";
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        const bg = type === "error" ? "bg-rose-700" : type === "info" ? "bg-[#062447]" : "bg-[#1e8e4e]";
+        toast.className = "pointer-events-auto px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 " + bg;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(function () {
+          toast.style.opacity = "0";
+          toast.style.transition = "opacity 0.3s ease";
+          setTimeout(function () { toast.remove(); }, 320);
+        }, 3200);
+      }
+
+      function getInitials(name) {
+        return String(name || "DI").split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase();
+      }
+
+      function computeMatchScore(peer) {
+        let score = 52;
+        const myTeachLower = state.myTeach.map(function (s) { return s.toLowerCase(); });
+        const myLearnLower = state.myLearn.map(function (s) { return s.toLowerCase(); });
+        peer.teach.forEach(function (t) {
+          const tl = t.toLowerCase();
+          if (myLearnLower.some(function (ml) { return tl.indexOf(ml) !== -1 || ml.indexOf(tl) !== -1; })) {
+            score += 24;
+          }
+        });
+        peer.learn.forEach(function (l) {
+          const ll = l.toLowerCase();
+          if (myTeachLower.some(function (mt) { return ll.indexOf(mt) !== -1 || mt.indexOf(ll) !== -1; })) {
+            score += 22;
+          }
+        });
+        return Math.min(99, score);
+      }
+
+      // ==================== DYNAMIC HERO SLIDESHOW ====================
+      function initHeroSlideshow() {
+        const container = document.getElementById("heroSlidesContainer");
+        const dotsEl = document.getElementById("heroDots");
+        container.innerHTML = HERO_SLIDES.map(function (slide, idx) {
+          return '<img src="' + slide.src + '" alt="' + escapeHtml(slide.captionEn) + '" class="hero-slide w-full h-full object-cover ' + (idx === 0 ? "active" : "") + '" />';
+        }).join("");
+
+        dotsEl.innerHTML = HERO_SLIDES.map(function (_, idx) {
+          return '<button type="button" data-slide-dot="' + idx + '" class="h-1.5 rounded-full transition-all ' + (idx === 0 ? "w-8 bg-[#f5b82e]" : "w-2.5 bg-white/40 hover:bg-white/75") + '" aria-label="Slide ' + (idx + 1) + '"></button>';
+        }).join("");
+
+        dotsEl.querySelectorAll("[data-slide-dot]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            goToSlide(parseInt(btn.getAttribute("data-slide-dot"), 10));
+          });
+        });
+
+        updateSlideCaption();
+        startSlideTimer();
+      }
+
+      function updateSlideCaption() {
+        const slide = HERO_SLIDES[state.slideIdx];
+        const capEl = document.getElementById("heroSlideCaption");
+        if (capEl && slide) {
+          capEl.textContent = state.lang === "bn" ? slide.captionBn : slide.captionEn;
+        }
+      }
+
+      function goToSlide(index) {
+        state.slideIdx = (index + HERO_SLIDES.length) % HERO_SLIDES.length;
+        const slides = document.querySelectorAll("#heroSlidesContainer .hero-slide");
+        const dots = document.querySelectorAll("#heroDots [data-slide-dot]");
+        slides.forEach(function (img, i) {
+          img.classList.toggle("active", i === state.slideIdx);
+        });
+        dots.forEach(function (dot, i) {
+          dot.className = "h-1.5 rounded-full transition-all " + (i === state.slideIdx ? "w-8 bg-[#f5b82e]" : "w-2.5 bg-white/40 hover:bg-white/75");
+        });
+        updateSlideCaption();
+      }
+
+      function startSlideTimer() {
+        if (state.slideTimer) clearInterval(state.slideTimer);
+        if (!state.slidePlaying) return;
+        state.slideTimer = setInterval(function () {
+          goToSlide(state.slideIdx + 1);
+        }, 4800);
+      }
+
+      // ==================== LANGUAGE & NAVIGATION ====================
+      function applyLanguage() {
+        const dict = I18N[state.lang];
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+        document.getElementById("btnLangToggle").textContent = state.lang === "en" ? "বাংলা" : "English";
+        updateSlideCaption();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll(".view-section").forEach(function (sec) {
+          sec.classList.toggle("hidden", sec.id !== "view-" + tabName);
+        });
+        document.querySelectorAll(".nav-tab").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+        });
+        document.querySelectorAll(".mobile-tab").forEach(function (btn) {
+          const isAct = btn.getAttribute("data-tab") === tabName;
+          btn.className = "mobile-tab px-3 py-2 rounded-lg text-sm font-medium text-left " + (isAct ? "bg-blue-50 text-[#062447] font-semibold" : "text-slate-700 hover:bg-slate-50");
+        });
+        document.getElementById("mobileNav").classList.add("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (tabName === "profile") {
+          renderProfileView();
+        }
+      }
+
+      // ==================== RENDERING CARDS & STATS ====================
+      function updateGlobalStats() {
+        const totalSkills = state.peers.reduce(function (acc, p) { return acc + p.teach.length; }, 0);
+        document.getElementById("statPeers").textContent = state.peers.length;
+        document.getElementById("statSkills").textContent = totalSkills;
+        document.getElementById("statSessions").textContent = state.bookings.length;
+        document.getElementById("navCreditCount").textContent = state.credits;
+        document.getElementById("profileCreditVal").textContent = state.credits;
+        document.getElementById("profileSessionCount").textContent = state.bookings.length;
+        document.getElementById("profileSwapCount").textContent = state.swaps.length;
+
+        const rankEl = document.getElementById("profileRankBadge");
+        if (state.credits >= 10) rankEl.textContent = "DIU Star Peer Mentor";
+        else if (state.credits >= 7) rankEl.textContent = "Campus Skill Champion";
+        else rankEl.textContent = "Rising Peer Mentor";
+      }
+
+      function renderPeerCard(peer, showMatch) {
+        const matchPct = computeMatchScore(peer);
+        const typeLabel = peer.type === "both" ? "Swap + Tutor" : peer.type === "swap" ? "Skill-Swap" : "Peer Tutor";
+        const typeColor = peer.type === "swap" ? "bg-blue-50 text-[#062447]" : "bg-emerald-50 text-emerald-800";
+        const creditBadge = peer.credits === 0 ? "Free Volunteer" : peer.credits + " Credit/hr";
+
+        return (
+          '<article class="diu-card rounded-2xl p-5 flex flex-col justify-between">' +
+            '<div>' +
+              '<div class="flex items-start justify-between gap-3">' +
+                '<div class="flex items-center gap-3">' +
+                  '<div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#062447] to-[#1e8e4e] text-white font-bold text-sm flex items-center justify-center shrink-0">' + escapeHtml(getInitials(peer.name)) + '</div>' +
+                  '<div>' +
+                    '<div class="flex items-center gap-1.5">' +
+                      '<h3 class="font-bold text-[#062447] text-base leading-tight">' + escapeHtml(peer.name) + '</h3>' +
+                      (peer.verified ? '<span class="text-[#1e8e4e]" title="Verified DIU Student"><i data-lucide="badge-check" class="w-4 h-4"></i></span>' : '') +
+                    '</div>' +
+                    '<p class="text-xs text-slate-500">' + escapeHtml(peer.dept) + ' • ' + escapeHtml(peer.faculty) + '</p>' +
+                  '</div>' +
+                '</div>' +
+                (showMatch
+                  ? '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold shrink-0">' + matchPct + '% Match</span>'
+                  : '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ' + typeColor + '">' + typeLabel + '</span>'
+                ) +
+              '</div>' +
+              '<p class="mt-3 text-xs text-slate-600 leading-relaxed">' + escapeHtml(peer.bio) + '</p>' +
+              '<div class="mt-3.5 space-y-2">' +
+                '<div>' +
+                  '<span class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Can Teach</span>' +
+                  '<div class="flex flex-wrap gap-1.5 mt-1">' +
+                    peer.teach.map(function (s) {
+                      return '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">' + escapeHtml(s) + '</span>';
+                    }).join("") +
+                  '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<span class="text-[11px] font-bold uppercase tracking-wide text-[#062447]">Wants to Learn</span>' +
+                  '<div class="flex flex-wrap gap-1.5 mt-1">' +
+                    peer.learn.map(function (s) {
+                      return '<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">' + escapeHtml(s) + '</span>';
+                    }).join("") +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mt-4 pt-3.5 border-t border-slate-100">' +
+              '<div class="flex items-center justify-between text-xs text-slate-500 mb-3">' +
+                '<span class="flex items-center gap-1 truncate"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#062447]"></i> ' + escapeHtml(peer.spot) + '</span>' +
+                '<span class="flex items-center gap-1 font-semibold text-slate-700 shrink-0"><i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-400"></i> ' + peer.rating.toFixed(1) + ' (' + peer.sessionsDone + ')</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-2">' +
+                (peer.type !== "tutor"
+                  ? '<button data-action="propose-swap" data-peer-id="' + peer.id + '" type="button" class="flex-1 py-2 px-3 rounded-xl bg-[#062447] hover:bg-[#0d3b6e] text-white text-xs font-semibold transition">Propose Swap</button>'
+                  : '') +
+                (peer.type !== "swap"
+                  ? '<button data-action="book-tutor" data-peer-id="' + peer.id + '" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold transition">Book (' + creditBadge + ')</button>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      function renderExploreGrid() {
+        const q = state.filters.search.trim().toLowerCase();
+        const filtered = state.peers.filter(function (p) {
+          if (state.filters.mode === "swap" && p.type === "tutor") return false;
+          if (state.filters.mode === "tutor" && p.type === "swap") return false;
+          if (state.filters.faculty !== "all" && p.faculty !== state.filters.faculty) return false;
+          if (state.filters.spot !== "all" && p.spot !== state.filters.spot) return false;
+          if (q) {
+            const hay = (p.name + " " + p.dept + " " + p.teach.join(" ") + " " + p.learn.join(" ") + " " + p.spot).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        document.getElementById("exploreCountLabel").textContent = "Showing " + filtered.length + " peer" + (filtered.length === 1 ? "" : "s");
+        const grid = document.getElementById("exploreGrid");
+        if (!filtered.length) {
+          grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">No campus peers match these filters yet. Try resetting filters or posting your own skill!</div>';
+        } else {
+          grid.innerHTML = filtered.map(function (p) { return renderPeerCard(p, false); }).join("");
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderSwapGrid() {
+        document.getElementById("swapMyTeachSummary").textContent = state.myTeach.join(", ") || "None added";
+        document.getElementById("swapMyLearnSummary").textContent = state.myLearn.join(", ") || "None added";
+
+        const swapPeers = state.peers.filter(function (p) { return p.type !== "tutor"; }).slice();
+        if (state.filters.swapSort === "match") {
+          swapPeers.sort(function (a, b) { return computeMatchScore(b) - computeMatchScore(a); });
+        } else {
+          swapPeers.sort(function (a, b) { return b.rating - a.rating; });
+        }
+        document.getElementById("swapGrid").innerHTML = swapPeers.map(function (p) { return renderPeerCard(p, true); }).join("");
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderTutorsGrid() {
+        const q = state.filters.tutorSearch.trim().toLowerCase();
+        const tutors = state.peers.filter(function (p) {
+          if (p.type === "swap") return false;
+          if (!q) return true;
+          return (p.name + " " + p.dept + " " + p.teach.join(" ") + " " + p.spot).toLowerCase().indexOf(q) !== -1;
+        });
+        const grid = document.getElementById("tutorsGrid");
+        if (!tutors.length) {
+          grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">No peer tutors match your search.</div>';
+        } else {
+          grid.innerHTML = tutors.map(function (p) { return renderPeerCard(p, false); }).join("");
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderProfileView() {
+        updateGlobalStats();
+      updateApiStatusBadge();
+        // My Teach Tags
+        document.getElementById("myTeachTags").innerHTML = state.myTeach.map(function (s, idx) {
+          return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">' +
+            escapeHtml(s) +
+            ' <button data-remove-teach="' + idx + '" type="button" class="hover:text-rose-600 font-bold" aria-label="Remove">&times;</button></span>';
+        }).join("") || '<span class="text-xs text-slate-400">No skills added yet</span>';
+
+        // My Learn Tags
+        document.getElementById("myLearnTags").innerHTML = state.myLearn.map(function (s, idx) {
+          return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#062447] text-xs font-medium">' +
+            escapeHtml(s) +
+            ' <button data-remove-learn="' + idx + '" type="button" class="hover:text-rose-600 font-bold" aria-label="Remove">&times;</button></span>';
+        }).join("") || '<span class="text-xs text-slate-400">No skills added yet</span>';
+
+        // Bookings list
+        const sessEl = document.getElementById("mySessionsList");
+        if (!state.bookings.length) {
+          sessEl.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500 text-center">No sessions booked yet. Visit Peer Tutors to reserve a 1-on-1 campus study slot.</div>';
+        } else {
+          sessEl.innerHTML = state.bookings.map(function (b) {
+            const done = b.status === "Completed";
+            return (
+              '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                '<div>' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="font-bold text-sm text-[#062447]">' + escapeHtml(b.topic) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (done ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800") + '">' + b.status + '</span>' +
+                  '</div>' +
+                  '<p class="text-xs text-slate-600 mt-0.5">Tutor: <strong>' + escapeHtml(b.tutorName) + '</strong> • ' + escapeHtml(b.date) + ' (' + escapeHtml(b.slot) + ')</p>' +
+                  '<p class="text-[11px] text-slate-500">Spot: ' + escapeHtml(b.spot) + ' • Cost: ' + b.cost + ' Credit(s)</p>' +
+                '</div>' +
+                (!done
+                  ? '<div class="flex items-center gap-2 shrink-0">' +
+                      '<button data-complete-booking="' + b.id + '" type="button" class="px-3 py-1.5 rounded-lg bg-[#1e8e4e] hover:bg-emerald-700 text-white text-xs font-semibold">Mark Done</button>' +
+                      '<button data-cancel-booking="' + b.id + '" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-semibold">Cancel</button>' +
+                    '</div>'
+                  : '<span class="text-xs font-semibold text-emerald-700">✓ Completed</span>') +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        // Swaps list
+        const swapsEl = document.getElementById("mySwapsList");
+        if (!state.swaps.length) {
+          swapsEl.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500 text-center">No skill-swap proposals sent yet. Head to Skill-Swap to connect with a classmate!</div>';
+        } else {
+          swapsEl.innerHTML = state.swaps.map(function (sw) {
+            return (
+              '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                '<div>' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="font-bold text-sm text-[#062447]">Swap with ' + escapeHtml(sw.peerName) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (sw.status === "Confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-[#062447]") + '">' + sw.status + '</span>' +
+                  '</div>' +
+                  '<p class="text-xs text-slate-600 mt-0.5">You teach <strong>' + escapeHtml(sw.offer) + '</strong> ↔ Learn <strong>' + escapeHtml(sw.want) + '</strong></p>' +
+                  (sw.note ? '<p class="text-[11px] text-slate-500 italic mt-0.5">"' + escapeHtml(sw.note) + '"</p>' : '') +
+                '</div>' +
+                '<div class="flex items-center gap-2 shrink-0">' +
+                  (sw.status !== "Confirmed"
+                    ? '<button data-confirm-swap="' + sw.id + '" type="button" class="px-3 py-1.5 rounded-lg bg-[#062447] hover:bg-[#0d3b6e] text-white text-xs font-semibold">Confirm</button>'
+                    : '') +
+                  '<button data-delete-swap="' + sw.id + '" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-semibold">Remove</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        renderFacultyChart();
+      }
+
+      function renderFacultyChart() {
+        const canvas = document.getElementById("facultyChart");
+        if (!canvas || typeof Chart === "undefined") return;
+        const counts = { FSIT: 0, FE: 0, FBE: 0, FHSS: 0, FAHS: 0 };
+        state.peers.forEach(function (p) {
+          if (counts[p.faculty] !== undefined) counts[p.faculty] += 1;
+        });
+        if (state.chartInstance) state.chartInstance.destroy();
+        state.chartInstance = new Chart(canvas, {
+          type: "bar",
+          data: {
+            labels: ["FSIT", "Eng (FE)", "Business", "Humanities", "Allied Health"],
+            datasets: [{
+              label: "Active Peers",
+              data: [counts.FSIT, counts.FE, counts.FBE, counts.FHSS, counts.FAHS],
+              backgroundColor: ["#062447", "#1e8e4e", "#f5b82e", "#2563eb", "#0ea5e9"],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1 } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // ==================== MODALS ====================
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("hidden");
+      }
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      }
+
+      function openBookModal(peerId) {
+        const peer = state.peers.find(function (p) { return p.id === peerId; });
+        if (!peer) return;
+        document.getElementById("bookPeerId").value = peer.id;
+        document.getElementById("bookTutorSummary").innerHTML =
+          '<div class="font-bold text-[#062447]">' + escapeHtml(peer.name) + ' (' + escapeHtml(peer.dept) + ')</div>' +
+          '<div class="text-slate-600 mt-0.5">Subjects: ' + escapeHtml(peer.teach.join(", ")) + '</div>' +
+          '<div class="text-emerald-700 font-semibold mt-1">Rate: ' + (peer.credits === 0 ? "Free Volunteer (0 Credits)" : peer.credits + " Time-Bank Credit / hr") + ' • Your Balance: ' + state.credits + ' Credits</div>';
+        document.getElementById("bookTopic").value = peer.teach[0] || "";
+        document.getElementById("bookSpot").value = peer.spot;
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+        document.getElementById("bookDate").value = tomorrow;
+        openModal("modalBookSession");
+      }
+
+      function openSwapModal(peerId) {
+        const peer = state.peers.find(function (p) { return p.id === peerId; });
+        if (!peer) return;
+        document.getElementById("swapPeerId").value = peer.id;
+        document.getElementById("swapTargetSummary").innerHTML =
+          '<div class="font-bold text-[#062447]">' + escapeHtml(peer.name) + ' (' + escapeHtml(peer.dept) + ')</div>' +
+          '<div class="text-slate-600 mt-0.5">Looking to learn: <strong>' + escapeHtml(peer.learn.join(", ")) + '</strong></div>';
+        document.getElementById("swapOfferInput").value = state.myTeach[0] || "C++ & DSA";
+        const sel = document.getElementById("swapWantSelect");
+        sel.innerHTML = peer.teach.map(function (s) {
+          return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
+        }).join("");
+        document.getElementById("swapMessageInput").value = "Assalamu Alaikum " + peer.name.split(" ")[0] + "! Let's swap skills this week at " + peer.spot + ".";
+        openModal("modalProposeSwap");
+      }
+
+      // ==================== GEMINI AI INTEGRATION + SMART FALLBACK ====================
+      function formatAiMarkdown(text) {
+        const safe = escapeHtml(text);
+        const lines = safe.split(/\r?\n/);
+        let html = "";
+        let inList = false;
+        lines.forEach(function (line) {
+          const trimmed = line.trim();
+          if (!trimmed) {
+            if (inList) { html += "</ul>"; inList = false; }
+            return;
+          }
+          const bolded = trimmed.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+          if (/^#{1,4}\s+/.test(trimmed)) {
+            if (inList) { html += "</ul>"; inList = false; }
+            html += "<h4>" + bolded.replace(/^#{1,4}\s+/, "") + "</h4>";
+          } else if (/^[-*•]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+            if (!inList) { html += "<ul>"; inList = true; }
+            html += "<li>" + bolded.replace(/^([-*•]|\d+\.)\s+/, "") + "</li>";
+          } else {
+            if (inList) { html += "</ul>"; inList = false; }
+            html += "<p>" + bolded + "</p>";
+          }
+        });
+        if (inList) html += "</ul>";
+        return html || "<p>" + safe + "</p>";
+      }
+
+      function buildLocalAiFallback(mode, promptText, outLang) {
+        const topic = promptText.trim() || "C++ & UI/UX";
+        if (mode === "matchmaker") {
+          const ranked = state.peers
+            .map(function (p) { return { peer: p, score: computeMatchScore(p) }; })
+            .sort(function (a, b) { return b.score - a.score; })
+            .slice(0, 3);
+          const listMd = ranked.map(function (r, idx) {
+            return (idx + 1) + ". **" + r.peer.name + "** (" + r.peer.dept + ", " + r.score + "% Match) — Teaches: " + r.peer.teach.join(", ") + " | Wants: " + r.peer.learn.join(", ") + " | Spot: " + r.peer.spot;
+          }).join("\n");
+          return (
+            "### Top DIU Skill-Swap Matches (নিজে শিখি, অন্যকে শেখাই)\n" +
+            "Based on your query (**" + topic + "**) and current campus directory:\n" +
+            listMd + "\n\n" +
+            "### Suggested Campus Swap Pitch\n" +
+            "- \"Assalamu Alaikum! I saw your profile on **DIU Skill-Swap**. I'd love to trade a 1-hour hands-on session at **Knowledge Tower** or **DIU Innovation Lab** this week. Let's learn together!\"\n\n" +
+            "### Recommended Next Step\n" +
+            "- Switch to the **Skill-Swap** tab and click **Propose Swap** on **" + ranked[0].peer.name + "**."
+          );
+        }
+        if (mode === "roadmap") {
+          return (
+            "### 4-Week DIU Peer Study Roadmap: " + topic + "\n" +
+            "- **Week 1 (Foundations & Setup):** Meet a peer tutor at **Central Library** for 1 hour to map core syllabus concepts and solve 5 starter exercises.\n" +
+            "- **Week 2 (Hands-On Practice):** Pair-program or solve lab problems at **DIU Innovation Lab**; document tricky concepts in short revision notes.\n" +
+            "- **Week 3 (Mini-Project / Mock Test):** Build a small deliverable or take a timed 30-minute peer mock review at **Knowledge Tower**.\n" +
+            "- **Week 4 (Teach-Back — নিজে শিখি, অন্যকে শেখাই):** Host a 45-minute peer recap session to solidify mastery and earn **+1 Time-Bank Credit**.\n\n" +
+            (outLang === "bn" ? "### টিপস\n- প্রতিদিন অন্তত ৩০ মিনিট প্র্যাকটিস করুন এবং ক্যাম্পাসের পিয়ার টিউটরের সাথে সাপ্তাহিক ফিডব্যাক নিন।" : "### Pro Tip\n- Book a 1-Credit check-in session in the **Peer Tutors** tab before your midterm or viva.")
+          );
+        }
+        return (
+          "### Concept Breakdown: " + topic + "\n" +
+          "- **Core Idea:** Break **" + topic + "** into inputs, core mechanism, and practical output. Start with one concrete worked example before memorizing formulas or syntax.\n" +
+          "- **Common Exam/Lab Pitfall:** Skipping edge cases or unit/boundary checks. Always verify with a quick hand trace.\n\n" +
+          "### 3 Quick Peer-Check Quiz Questions\n" +
+          "1. What is the primary real-world problem that **" + topic + "** solves?\n" +
+          "2. Walk through one step-by-step example and identify where errors usually happen.\n" +
+          "3. How would you explain **" + topic + "** in 60 seconds to a junior batchmate at DIU?\n\n" +
+          "- Want live 1-on-1 help? Check the **Peer Tutors** tab to book a verified DIU mentor."
+        );
+      }
+
+      async function callGeminiApi(promptText) {
+        const apiKey = (state.ai.apiKey || "").trim();
+        if (!apiKey) { throw new Error("No API key set — click Set API Key at top right"); }
+        const model = state.ai.model || "gemini-2.0-flash";
+        const outLang = document.getElementById("aiOutputLang").value;
+        const langHint = outLang === "bn" ? "Respond in clear, natural Bengali (বাংলা)." : outLang === "en" ? "Respond in clear English." : "Respond in a helpful mix of English and Bengali (বাংলা) suitable for Daffodil International University students.";
+
+        const peerContext = state.peers.map(function (p) {
+          return p.name + " (" + p.dept + ", teaches: " + p.teach.join("/") + ", wants: " + p.learn.join("/") + ", spot: " + p.spot + ")";
+        }).join("; ");
+
+        let systemInstruction = "You are the AI Study Assistant for DIU Campus Skill-Swap & Peer Tutoring Hub (tagline: নিজে শিখি, অন্যকে শেখাই) at Daffodil International University. Keep answers concise, structured with headings and bullet points. " + langHint;
+        let userContent = promptText;
+        if (state.ai.mode === "matchmaker") {
+          userContent = "Recommend the top 3 matches from this DIU peer list [" + peerContext + "] for this student request: " + promptText + ". Also write a short friendly swap message.";
+        } else if (state.ai.mode === "roadmap") {
+          userContent = "Create a concise 4-week peer-tutoring study roadmap for a DIU student learning: " + promptText + ". Include campus study tips and a teach-back milestone.";
+        } else {
+          userContent = "Explain this concept clearly for a university student and add 3 short self-check quiz questions: " + promptText;
+        }
+
+        const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: systemInstruction + "\n\n" + userContent }] }]
+          })
+        });
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+        const data = await res.json();
+        const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+          ? data.candidates[0].content.parts.map(function (pt) { return pt.text || ""; }).join("\n")
+          : "";
+        if (!text) throw new Error("Empty response");
+        return text;
+      }
+
+      // ==================== EVENT WIRING ====================
+      function wireEvents() {
+        // Brand home
+        document.getElementById("brandHomeBtn").addEventListener("click", function () { switchTab("explore"); });
+
+        // Nav tabs
+        document.querySelectorAll("[data-tab]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            switchTab(btn.getAttribute("data-tab"));
+          });
+        });
+
+        // Mobile menu toggle
+        document.getElementById("btnMobileMenu").addEventListener("click", function () {
+          document.getElementById("mobileNav").classList.toggle("hidden");
+        });
+
+        // Language toggle
+        document.getElementById("btnLangToggle").addEventListener("click", function () {
+          state.lang = state.lang === "en" ? "bn" : "en";
+          applyLanguage();
+        });
+
+        // Hero slideshow controls
+        document.getElementById("heroPrevBtn").addEventListener("click", function () {
+          goToSlide(state.slideIdx - 1);
+          startSlideTimer();
+        });
+        document.getElementById("heroNextBtn").addEventListener("click", function () {
+          goToSlide(state.slideIdx + 1);
+          startSlideTimer();
+        });
+        document.getElementById("heroPlayPauseBtn").addEventListener("click", function () {
+          state.slidePlaying = !state.slidePlaying;
+          const icon = document.getElementById("heroPlayPauseIcon");
+          icon.setAttribute("data-lucide", state.slidePlaying ? "pause" : "play");
+          if (window.lucide) window.lucide.createIcons();
+          if (state.slidePlaying) startSlideTimer();
+          else if (state.slideTimer) clearInterval(state.slideTimer);
+        });
+
+        // Hero search & AI CTA
+        document.getElementById("heroSearchInput").addEventListener("input", function (e) {
+          state.filters.search = e.target.value;
+          renderExploreGrid();
+        });
+        document.getElementById("heroAiBtn").addEventListener("click", function () {
+          const val = document.getElementById("heroSearchInput").value.trim();
+          switchTab("ai");
+          if (val) document.getElementById("aiPromptInput").value = val;
+        });
+
+        // Explore filters
+        document.querySelectorAll(".mode-filter-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.filters.mode = btn.getAttribute("data-mode");
+            document.querySelectorAll(".mode-filter-btn").forEach(function (b) {
+              const active = b.getAttribute("data-mode") === state.filters.mode;
+              b.className = "mode-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition " + (active ? "bg-[#062447] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200");
+            });
+            renderExploreGrid();
+          });
+        });
+        document.getElementById("exploreFacultyFilter").addEventListener("change", function (e) {
+          state.filters.faculty = e.target.value;
+          renderExploreGrid();
+        });
+        document.getElementById("exploreSpotFilter").addEventListener("change", function (e) {
+          state.filters.spot = e.target.value;
+          renderExploreGrid();
+        });
+        document.getElementById("btnResetExploreFilters").addEventListener("click", function () {
+          state.filters.search = "";
+          state.filters.mode = "all";
+          state.filters.faculty = "all";
+          state.filters.spot = "all";
+          document.getElementById("heroSearchInput").value = "";
+          document.getElementById("exploreFacultyFilter").value = "all";
+          document.getElementById("exploreSpotFilter").value = "all";
+          document.querySelectorAll(".mode-filter-btn").forEach(function (b) {
+            const active = b.getAttribute("data-mode") === "all";
+            b.className = "mode-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition " + (active ? "bg-[#062447] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200");
+          });
+          renderExploreGrid();
+        });
+
+        // Swap view controls
+        document.getElementById("btnGoEditSkills").addEventListener("click", function () { switchTab("profile"); });
+        document.getElementById("btnAskAiMatch").addEventListener("click", function () {
+          switchTab("ai");
+          selectAiMode("matchmaker");
+          document.getElementById("aiPromptInput").value = "I can teach " + state.myTeach.join(", ") + " and want to learn " + state.myLearn.join(", ") + ".";
+        });
+        document.querySelectorAll(".swap-sort-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.filters.swapSort = btn.getAttribute("data-swap-sort");
+            document.querySelectorAll(".swap-sort-btn").forEach(function (b) {
+              const active = b.getAttribute("data-swap-sort") === state.filters.swapSort;
+              b.className = "swap-sort-btn px-3.5 py-1.5 rounded-full text-xs font-semibold " + (active ? "bg-[#062447] text-white" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50");
+            });
+            renderSwapGrid();
+          });
+        });
+
+        // Tutors search
+        document.getElementById("tutorSearchInput").addEventListener("input", function (e) {
+          state.filters.tutorSearch = e.target.value;
+          renderTutorsGrid();
+        });
+
+        // Delegated Card Buttons (Explore, Swap, Tutors)
+        document.body.addEventListener("click", function (e) {
+          const btn = e.target.closest("[data-action]");
+          if (btn) {
+            const action = btn.getAttribute("data-action");
+            const peerId = btn.getAttribute("data-peer-id");
+            if (action === "book-tutor") openBookModal(peerId);
+            else if (action === "propose-swap") openSwapModal(peerId);
+            return;
+          }
+          const closeBtn = e.target.closest("[data-close-modal]");
+          if (closeBtn) {
+            closeModal(closeBtn.getAttribute("data-close-modal"));
+            return;
+          }
+          const remTeach = e.target.closest("[data-remove-teach]");
+          if (remTeach) {
+            state.myTeach.splice(parseInt(remTeach.getAttribute("data-remove-teach"), 10), 1);
+            renderProfileView();
+            renderSwapGrid();
+            return;
+          }
+          const remLearn = e.target.closest("[data-remove-learn]");
+          if (remLearn) {
+            state.myLearn.splice(parseInt(remLearn.getAttribute("data-remove-learn"), 10), 1);
+            renderProfileView();
+            renderSwapGrid();
+            return;
+          }
+          const compBook = e.target.closest("[data-complete-booking]");
+          if (compBook) {
+            const bid = compBook.getAttribute("data-complete-booking");
+            const item = state.bookings.find(function (b) { return b.id === bid; });
+            if (item) {
+              item.status = "Completed";
+              showToast("Session marked completed! Great job learning together.", "success");
+              renderProfileView();
+            }
+            return;
+          }
+          const cancBook = e.target.closest("[data-cancel-booking]");
+          if (cancBook) {
+            const bid = cancBook.getAttribute("data-cancel-booking");
+            const idx = state.bookings.findIndex(function (b) { return b.id === bid; });
+            if (idx !== -1) {
+              const removed = state.bookings.splice(idx, 1)[0];
+              state.credits += removed.cost;
+              showToast("Session cancelled & " + removed.cost + " credit refunded.", "info");
+              renderProfileView();
+            }
+            return;
+          }
+          const confSwap = e.target.closest("[data-confirm-swap]");
+          if (confSwap) {
+            const sid = confSwap.getAttribute("data-confirm-swap");
+            const sw = state.swaps.find(function (x) { return x.id === sid; });
+            if (sw) {
+              sw.status = "Confirmed";
+              showToast("Skill-Swap confirmed with " + sw.peerName + "!", "success");
+              renderProfileView();
+            }
+            return;
+          }
+          const delSwap = e.target.closest("[data-delete-swap]");
+          if (delSwap) {
+            const sid = delSwap.getAttribute("data-delete-swap");
+            state.swaps = state.swaps.filter(function (x) { return x.id !== sid; });
+            showToast("Swap proposal removed.", "info");
+            renderProfileView();
+          }
+        });
+
+        // Header & Footer shortcuts
+        document.getElementById("btnPostSkill").addEventListener("click", function () { openModal("modalPostSkill"); });
+        document.getElementById("footerPostBtn").addEventListener("click", function () { openModal("modalPostSkill"); });
+        document.getElementById("footerAiBtn").addEventListener("click", function () { switchTab("ai"); });
+        document.getElementById("btnCreditsBadge").addEventListener("click", function () { switchTab("profile"); });
+        document.getElementById("btnFindMoreTutors").addEventListener("click", function () { switchTab("tutors"); });
+        document.getElementById("btnFindMoreSwaps").addEventListener("click", function () { switchTab("swap"); });
+
+        // Profile skill add + earn credit
+        document.getElementById("btnAddTeach").addEventListener("click", function () {
+          const inp = document.getElementById("addTeachInput");
+          const v = inp.value.trim();
+          if (!v) return;
+          state.myTeach.push(v);
+          inp.value = "";
+          renderProfileView();
+          renderSwapGrid();
+          showToast("Added \"" + v + "\" to your teachable skills!", "success");
+        });
+        document.getElementById("btnAddLearn").addEventListener("click", function () {
+          const inp = document.getElementById("addLearnInput");
+          const v = inp.value.trim();
+          if (!v) return;
+          state.myLearn.push(v);
+          inp.value = "";
+          renderProfileView();
+          renderSwapGrid();
+          showToast("Added \"" + v + "\" to your learning wishlist!", "success");
+        });
+        document.getElementById("btnEarnCredit").addEventListener("click", function () {
+          state.credits += 1;
+          updateGlobalStats();
+      updateApiStatusBadge();
+          showToast("+1 Time-Bank Credit earned for peer mentoring!", "success");
+        });
+
+        // Form: Post New Skill
+        document.getElementById("formPostSkill").addEventListener("submit", function (e) {
+          e.preventDefault();
+          const name = document.getElementById("postName").value.trim();
+          const dept = document.getElementById("postDept").value.trim();
+          const faculty = document.getElementById("postFaculty").value;
+          const type = document.getElementById("postType").value;
+          const teach = document.getElementById("postTeach").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+          const learn = document.getElementById("postLearn").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+          const spot = document.getElementById("postSpot").value;
+          const credits = parseInt(document.getElementById("postCredits").value, 10) || 0;
+
+          state.peers.unshift({
+            id: "p" + Date.now(),
+            name: name,
+            dept: dept,
+            faculty: faculty,
+            type: type,
+            teach: teach.length ? teach : ["Peer Mentoring"],
+            learn: learn.length ? learn : ["Open to Swap"],
+            spot: spot,
+            credits: credits,
+            rating: 5.0,
+            sessionsDone: 1,
+            bio: "DIU peer learner & mentor — নিজে শিখি, অন্যকে শেখাই.",
+            verified: true
+          });
+          state.credits += 2;
+          updateGlobalStats();
+      updateApiStatusBadge();
+          renderExploreGrid();
+          renderSwapGrid();
+          renderTutorsGrid();
+          e.target.reset();
+          closeModal("modalPostSkill");
+          showToast("Skill published! You earned +2 Welcome Time-Bank Credits.", "success");
+        });
+
+        // Form: Book Session
+        document.getElementById("formBookSession").addEventListener("submit", function (e) {
+          e.preventDefault();
+          const peerId = document.getElementById("bookPeerId").value;
+          const peer = state.peers.find(function (p) { return p.id === peerId; });
+          if (!peer) return;
+          if (state.credits < peer.credits) {
+            showToast("Not enough Time-Bank Credits! Post a skill or log 1 hr taught to earn credits.", "error");
+            return;
+          }
+          state.credits -= peer.credits;
+          state.bookings.unshift({
+            id: "b" + Date.now(),
+            tutorName: peer.name,
+            topic: document.getElementById("bookTopic").value.trim(),
+            date: document.getElementById("bookDate").value,
+            slot: document.getElementById("bookSlot").value,
+            spot: document.getElementById("bookSpot").value,
+            cost: peer.credits,
+            status: "Scheduled"
+          });
+          updateGlobalStats();
+      updateApiStatusBadge();
+          closeModal("modalBookSession");
+          showToast("Session booked with " + peer.name + "!", "success");
+        });
+
+        // Form: Propose Swap
+        document.getElementById("formProposeSwap").addEventListener("submit", function (e) {
+          e.preventDefault();
+          const peerId = document.getElementById("swapPeerId").value;
+          const peer = state.peers.find(function (p) { return p.id === peerId; });
+          if (!peer) return;
+          state.swaps.unshift({
+            id: "sw" + Date.now(),
+            peerName: peer.name,
+            offer: document.getElementById("swapOfferInput").value.trim(),
+            want: document.getElementById("swapWantSelect").value,
+            note: document.getElementById("swapMessageInput").value.trim(),
+            status: "Pending"
+          });
+          updateGlobalStats();
+      updateApiStatusBadge();
+          closeModal("modalProposeSwap");
+          showToast("Skill-Swap proposal sent to " + peer.name + "!", "success");
+        });
+
+        // AI Mode Selection
+        document.querySelectorAll(".ai-mode-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            selectAiMode(btn.getAttribute("data-ai-mode"));
+          });
+        });
+
+        // Quick Topics
+        document.querySelectorAll(".quick-topic-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const topic = btn.getAttribute("data-quick-topic");
+            document.getElementById("aiPromptInput").value = topic;
+            document.getElementById("aiPromptInput").focus();
+          });
+        });
+
+        // AI Form Submit
+        document.getElementById("aiForm").addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const promptText = document.getElementById("aiPromptInput").value.trim();
+          if (!promptText) {
+            showToast("Please enter a skill, course, or question first.", "error");
+            return;
+          }
+          const btn = document.getElementById("aiSubmitBtn");
+          const btnText = document.getElementById("aiSubmitBtnText");
+          const contentEl = document.getElementById("aiResponseContent");
+          const badgeEl = document.getElementById("aiEngineBadge");
+          const copyBtn = document.getElementById("btnCopyAi");
+
+          btn.disabled = true;
+          btnText.textContent = "Thinking...";
+          contentEl.innerHTML = '<div class="flex items-center gap-2 text-slate-500 py-4"><span class="w-4 h-4 rounded-full border-2 border-[#062447] border-t-transparent animate-spin"></span> Consulting Gemini AI for your DIU study request...</div>';
+
+          try {
+            const liveReply = await callGeminiApi(promptText);
+            state.ai.lastRawText = liveReply;
+            badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold";
+            badgeEl.innerHTML = '<i data-lucide="sparkles" class="w-3 h-3"></i> Live Gemini API (' + escapeHtml(state.ai.model) + ')';
+            contentEl.innerHTML = formatAiMarkdown(liveReply);
+          } catch (err) {
+            const outLang = document.getElementById("aiOutputLang").value;
+            const fallbackReply = buildLocalAiFallback(state.ai.mode, promptText, outLang);
+            state.ai.lastRawText = fallbackReply;
+            badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-semibold";
+            badgeEl.innerHTML = '<i data-lucide="cpu" class="w-3 h-3"></i> Smart Campus AI Fallback';
+            contentEl.innerHTML = formatAiMarkdown(fallbackReply) + '<p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-200">Note: Live Gemini endpoint returned "' + escapeHtml(err.message) + '", so the built-in Campus AI engine generated this tailored guide.</p>';
+          } finally {
+            btn.disabled = false;
+            btnText.textContent = "Generate with Gemini AI";
+            copyBtn.classList.remove("hidden");
+            if (window.lucide) window.lucide.createIcons();
+          }
+        });
+
+        // Copy AI Output
+        document.getElementById("btnCopyAi").addEventListener("click", function () {
+          const text = state.ai.lastRawText;
+          if (!text) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              showToast("Copied AI response!", "success");
+            }).catch(function () { fallbackCopy(text); });
+          } else {
+            fallbackCopy(text);
+          }
+        });
+
+        // API Settings Modal
+        function openApiModal() {
+          document.getElementById("apiKeyInput").value = state.ai.apiKey;
+          document.getElementById("apiModelSelect").value = state.ai.model;
+          document.getElementById("apiTestResult").classList.add("hidden");
+          openModal("modalApiSettings");
+        }
+        document.getElementById("btnOpenApiModal").addEventListener("click", openApiModal);
+        document.getElementById("btnAiConfigShortcut").addEventListener("click", openApiModal);
+        document.getElementById("btnToggleKeyVis").addEventListener("click", function () {
+          const inp = document.getElementById("apiKeyInput");
+          const isPwd = inp.type === "password";
+          inp.type = isPwd ? "text" : "password";
+          document.getElementById("btnToggleKeyVis").textContent = isPwd ? "Hide" : "Show";
+        });
+        document.getElementById("btnTestApi").addEventListener("click", async function () {
+          const resBox = document.getElementById("apiTestResult");
+          const testKey = document.getElementById("apiKeyInput").value.trim();
+          const testModel = document.getElementById("apiModelSelect").value;
+          resBox.className = "p-2.5 rounded-lg text-xs bg-slate-100 text-slate-700";
+          resBox.textContent = "Testing connection to Gemini API...";
+          resBox.classList.remove("hidden");
+          try {
+            const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(testModel) + ":generateContent?key=" + encodeURIComponent(testKey);
+            const r = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Say OK in 2 words." }] }] })
+            });
+            if (r.ok) {
+              resBox.className = "p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-200";
+              resBox.textContent = "✓ Connected! Live Gemini API responded successfully.";
+            } else {
+              resBox.className = "p-2.5 rounded-lg text-xs bg-amber-50 text-amber-900 border border-amber-200";
+              resBox.textContent = "Endpoint returned HTTP " + r.status + ". Smart Campus Fallback remains active automatically.";
+            }
+          } catch (err) {
+            resBox.className = "p-2.5 rounded-lg text-xs bg-amber-50 text-amber-900 border border-amber-200";
+            resBox.textContent = "Network/CORS blocked live call (" + err.message + "). Smart Campus Fallback remains active.";
+          }
+        });
+        document.getElementById("formApiSettings").addEventListener("submit", function (e) {
+          e.preventDefault();
+          state.ai.apiKey = document.getElementById("apiKeyInput").value.trim();
+          state.ai.model = document.getElementById("apiModelSelect").value;
+          document.getElementById("aiActiveModelLabel").textContent = state.ai.model;
+          try { localStorage.setItem("diu_skillswap_apikey", state.ai.apiKey); } catch (err) {}
+          updateApiStatusBadge();
+          closeModal("modalApiSettings");
+          showToast("API settings saved!", "success");
+        });
+
+        // Escape key closes modals
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            ["modalPostSkill", "modalBookSession", "modalProposeSwap", "modalApiSettings"].forEach(closeModal);
+          }
+        });
+      }
+
+      function selectAiMode(mode) {
+        state.ai.mode = mode;
+        document.querySelectorAll(".ai-mode-btn").forEach(function (b) {
+          const active = b.getAttribute("data-ai-mode") === mode;
+          b.className = "ai-mode-btn w-full text-left p-4 rounded-2xl bg-white transition " + (active ? "border-2 border-[#062447] shadow-sm" : "border border-slate-200 hover:border-slate-300");
+        });
+        const meta = {
+          matchmaker: {
+            title: "AI Skill-Swap Matchmaker",
+            desc: "Tell Gemini what you can teach and what you want to learn on campus.",
+            ph: "Example: I can teach C++ and Arduino Robotics, and I want to learn UI/UX Figma or IELTS Speaking..."
+          },
+          roadmap: {
+            title: "AI Peer Study Roadmap",
+            desc: "Generate a structured 4-week peer-learning plan for any DIU course or skill.",
+            ph: "Example: EDC Chapter 9 Transistor Biasing & JFET in 4 weeks..."
+          },
+          doubt: {
+            title: "AI Doubt Solver & Mini-Quiz",
+            desc: "Ask any tough concept and get a clear explanation plus 3 practice questions.",
+            ph: "Example: Explain pointers and recursion in C++ with a simple example..."
+          }
+        }[mode];
+        document.getElementById("aiPanelTitle").textContent = meta.title;
+        document.getElementById("aiPanelDesc").textContent = meta.desc;
+        document.getElementById("aiPromptInput").placeholder = meta.ph;
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Copied AI response!", "success");
+        } catch (e) {
+          showToast("Could not copy automatically.", "error");
+        }
+        ta.remove();
+      }
+
+      // ==================== BOOT ====================
+      initHeroSlideshow();
+      wireEvents();
+      updateGlobalStats();
+      updateApiStatusBadge();
+      renderExploreGrid();
+      renderSwapGrid();
+      renderTutorsGrid();
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
